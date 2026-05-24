@@ -116,7 +116,13 @@ class LoginFrame(tk.Frame):
 
         resp = self.proxy.login(correo, password_texto)
 
-        if resp["status"] == "OK":
+        if resp is None:
+            self._var_msg.set("Sin respuesta del servidor. Verifique la red.")
+            return
+
+        status = resp.get("status")
+
+        if status == "OK":
             datos = resp["data"]
             Session().iniciar(
                 token=datos["token"],
@@ -127,11 +133,12 @@ class LoginFrame(tk.Frame):
             self._var_msg.set("")
             self.on_login_exitoso()
 
-        elif resp["status"] == "ERR_BLOCKED":
+        elif status == "ERR_BLOCKED":
             self._var_msg.set(
                 f"Cuenta bloqueada temporalmente.\n{resp.get('message', '')}"
             )
-        else:
+
+        elif status == "ERR_AUTH":
             self._intentos += 1
             restantes = self.MAX_INTENTOS - self._intentos
             if restantes > 0:
@@ -140,3 +147,7 @@ class LoginFrame(tk.Frame):
                 )
             else:
                 self._var_msg.set("Demasiados intentos fallidos. Intente más tarde.")
+
+        else:
+            msg = resp.get("message") or "Error desconocido del servidor."
+            self._var_msg.set(f"Error del servidor: {msg}")
